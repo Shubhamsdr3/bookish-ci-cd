@@ -58,6 +58,7 @@ test('login sends the user to GitHub with state and PKCE', async () => {
   assert.equal(authorizeUrl.searchParams.get('redirect_uri'), 'http://localhost:5173/api/auth/callback');
   assert.equal(authorizeUrl.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(authorizeUrl.searchParams.get('code_challenge').length, 43);
+  assert.equal(authorizeUrl.searchParams.get('prompt'), 'select_account');
   assert.ok(authorizeUrl.searchParams.get('state'));
   assert.match(response.headers['set-cookie'][0], /__session=/);
   assert.match(response.headers['set-cookie'][0], /HttpOnly/i);
