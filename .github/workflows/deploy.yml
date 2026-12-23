@@ -1,0 +1,82 @@
+name: CI and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            login-service/package-lock.json
+            web/package-lock.json
+
+      - name: Test login service
+        working-directory: login-service
+        run: |
+          npm ci
+          npm test
+
+      - name: Test and build web app
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: asia-south1
+      SERVICE: bookish-login
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy login service
+        run: |
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/bookish/${SERVICE}:${GITHUB_SHA}"
+          gcloud builds submit login-service --tag "$image" --project "$PROJECT_ID"
+          gcloud run deploy "$SERVICE" \
+            --image "$image" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --allow-unauthenticated \
+            --set-env-vars "GITHUB_CLIENT_ID=${{ vars.GITHUB_CLIENT_ID }},APP_ORIGIN=${{ vars.APP_ORIGIN }}" \
+            --set-secrets "GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,SESSION_SECRET=SESSION_SECRET:latest"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy web app
+        run: npx --yes firebase-tools@13 deploy --only hosting --project "$PROJECT_ID" --non-interactive

@@ -1,0 +1,287 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1c2430;
+  background: #f4f6f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.login-page h1,
+.header h1 {
+  margin: 0;
+}
+
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.header,
+.row,
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.branch-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.branch-picker select {
+  min-width: 220px;
+  padding: 8px 10px;
+  font-size: 16px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.card,
+.run-status {
+  background: white;
+  border: 1px solid #d5dbe3;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.card h2,
+.run-status h2,
+.runs h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+.run-status {
+  margin-bottom: 24px;
+}
+
+.button {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid #8a96a3;
+  border-radius: 6px;
+  background: white;
+  color: #1c2430;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button.primary {
+  background: #1f6feb;
+  border-color: #1f6feb;
+  color: white;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.runs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: white;
+  border: 1px solid #d5dbe3;
+  border-radius: 8px;
+}
+
+.runs li {
+  display: grid;
+    grid-template-columns: 1.2fr 0.9fr 1.6fr 1.1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e6eaef;
+}
+
+.runs li:last-child {
+  border-bottom: none;
+}
+
+.progress-text {
+  display: block;
+  margin-top: 4px;
+  color: #4a5562;
+  font-size: 13px;
+}
+
+.progress {
+  margin-bottom: 12px;
+}
+
+.progress p {
+  margin: 0 0 6px;
+}
+
+.progress progress {
+  width: 100%;
+  height: 10px;
+}
+
+.steps {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e6eaef;
+}
+
+.steps li.current {
+  font-weight: 600;
+}
+
+.run-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.run-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.run-overview,
+.run-steps {
+  background: white;
+  border: 1px solid #d5dbe3;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.run-overview h1 {
+  margin-top: 0;
+}
+
+.run-overview dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.run-overview dt {
+  color: #4a5562;
+}
+
+.run-overview dd {
+  margin: 0;
+}
+
+.run-steps h2 {
+  margin-top: 0;
+}
+
+.run-steps {
+  background: #1c2430;
+  color: #f4f6f8;
+}
+
+.step-meta {
+  color: #c5ced8;
+  white-space: nowrap;
+}
+
+.run-steps .steps li {
+  border-bottom-color: #334050;
+}
+
+.run-log {
+  max-height: 480px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  background: #121820;
+  color: #e6eaef;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 800px) {
+  .run-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.error {
+  color: #b42318;
+}
+
+.notice {
+  background: #fff6e0;
+  border: 1px solid #e8c97a;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 28, 38, 0.45);
+  padding: 16px;
+}
+
+.dialog {
+  max-width: 420px;
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .runs li {
+    grid-template-columns: 1fr 1fr;
+  }
+}
