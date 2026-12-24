@@ -2,7 +2,7 @@
   color-scheme: light;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #1c2430;
-  background: #f4f6f8;
+  background: #eef2f6;
 }
 
 * {
@@ -13,20 +13,55 @@ body {
   margin: 0;
 }
 
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #1f6feb;
+  outline-offset: 2px;
+}
+
 .login-page {
   min-height: 100vh;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   padding: 24px;
+}
+
+.login-card,
+.build-form,
+.run-overview,
+.run-steps,
+.runs ul,
+.dialog {
+  background: white;
+  border: 1px solid #d5dbe3;
+  border-radius: 12px;
+}
+
+.login-card {
+  width: min(400px, 100%);
+  padding: 28px 24px;
   text-align: center;
 }
 
 .login-page h1,
-.header h1 {
+.header h1,
+.build-form h2,
+.run-overview h1,
+.runs h2,
+.run-steps h2 {
   margin: 0;
+}
+
+.login-card p {
+  margin: 8px 0 20px;
+  color: #4a5562;
+}
+
+.login-card .button.primary {
+  width: 100%;
 }
 
 .token-form {
@@ -34,14 +69,29 @@ body {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  width: min(320px, 100%);
-  margin-top: 16px;
+  margin-top: 20px;
   text-align: left;
 }
 
-.token-form input {
-  padding: 8px 10px;
+.token-form input,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #c5ced8;
+  border-radius: 8px;
+  background: white;
+  color: #1c2430;
   font-size: 16px;
+}
+
+.field select {
+  appearance: none;
+  padding: 10px 36px 10px 12px;
+  background-color: white;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%234a5562' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1.5 1.75 6 6.25 10.5 1.75'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
 }
 
 .page {
@@ -64,50 +114,38 @@ body {
   margin-bottom: 24px;
 }
 
-.branch-picker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
+.build-form {
+  width: min(420px, 100%);
+  padding: 20px;
+  margin-bottom: 28px;
 }
 
-.branch-picker select {
-  min-width: 220px;
-  padding: 8px 10px;
-  font-size: 16px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.card,
-.run-status {
-  background: white;
-  border: 1px solid #d5dbe3;
-  border-radius: 8px;
-  padding: 16px;
-}
-
-.card h2,
-.run-status h2,
+.build-form h2,
 .runs h2 {
-  margin-top: 0;
+  margin-bottom: 16px;
   font-size: 18px;
 }
 
-.run-status {
-  margin-bottom: 24px;
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: #4a5562;
+}
+
+.hint {
+  margin: 0 0 14px;
+  color: #4a5562;
+  font-size: 14px;
 }
 
 .button {
   display: inline-block;
-  padding: 8px 14px;
-  border: 1px solid #8a96a3;
-  border-radius: 6px;
+  padding: 10px 14px;
+  border: 1px solid #c5ced8;
+  border-radius: 8px;
   background: white;
   color: #1c2430;
   font-size: 15px;
@@ -121,31 +159,62 @@ body {
   color: white;
 }
 
-.button:disabled {
+.button:disabled,
+.field select:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.build-form .button.primary {
+  width: auto;
+  padding: 10px 18px;
 }
 
 .runs ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: white;
-  border: 1px solid #d5dbe3;
-  border-radius: 8px;
 }
 
 .runs li {
   display: grid;
-    grid-template-columns: 1.2fr 0.9fr 1.6fr 1.1fr auto;
+  grid-template-columns: 1.2fr 0.9fr 1.6fr 1.1fr auto;
   gap: 8px;
   align-items: center;
-  padding: 10px 16px;
+  padding: 14px 16px;
   border-bottom: 1px solid #e6eaef;
 }
 
 .runs li:last-child {
   border-bottom: none;
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status.success {
+  background: #e5f6ec;
+  color: #17663a;
+}
+
+.status.running {
+  background: #e8f1ff;
+  color: #0b4db3;
+}
+
+.status.cancelled {
+  background: #eef1f4;
+  color: #4a5562;
+}
+
+.status.failed {
+  background: #fdecea;
+  color: #b42318;
 }
 
 .progress-text {
@@ -178,7 +247,7 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid #e6eaef;
 }
 
@@ -201,20 +270,24 @@ body {
 
 .run-overview,
 .run-steps {
-  background: white;
-  border: 1px solid #d5dbe3;
-  border-radius: 8px;
-  padding: 16px;
+  padding: 20px;
 }
 
 .run-overview h1 {
-  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.run-overview h2,
+.run-steps h2 {
+  margin-bottom: 12px;
+  font-size: 16px;
+  color: #4a5562;
 }
 
 .run-overview dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 8px 12px;
+  gap: 10px 12px;
   margin: 0 0 16px;
 }
 
@@ -226,22 +299,9 @@ body {
   margin: 0;
 }
 
-.run-steps h2 {
-  margin-top: 0;
-}
-
-.run-steps {
-  background: #1c2430;
-  color: #f4f6f8;
-}
-
 .step-meta {
-  color: #c5ced8;
+  color: #4a5562;
   white-space: nowrap;
-}
-
-.run-steps .steps li {
-  border-bottom-color: #334050;
 }
 
 .run-log {
@@ -251,16 +311,10 @@ body {
   padding: 12px;
   background: #121820;
   color: #e6eaef;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-@media (max-width: 800px) {
-  .run-layout {
-    grid-template-columns: 1fr;
-  }
 }
 
 .error {
@@ -270,8 +324,9 @@ body {
 .notice {
   background: #fff6e0;
   border: 1px solid #e8c97a;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 10px 12px;
+  margin-bottom: 16px;
 }
 
 .dialog-backdrop {
@@ -286,17 +341,30 @@ body {
 
 .dialog {
   max-width: 420px;
-  background: white;
-  border-radius: 8px;
   padding: 20px;
+}
+
+.dialog h2 {
+  margin-top: 0;
 }
 
 .dialog-actions {
   justify-content: flex-end;
 }
 
+@media (max-width: 800px) {
+  .run-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
+  .page,
+  .run-page {
+    padding: 16px;
+  }
+
   .runs li {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr auto;
   }
 }

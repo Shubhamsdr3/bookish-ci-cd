@@ -81,6 +81,19 @@ export function runStatus(run: WorkflowRun): string {
   return 'Failed';
 }
 
+export function statusTone(run: WorkflowRun): string {
+  if (run.status !== 'completed') {
+    return 'running';
+  }
+  if (run.conclusion === 'success') {
+    return 'success';
+  }
+  if (run.conclusion === 'cancelled') {
+    return 'cancelled';
+  }
+  return 'failed';
+}
+
 export function startedAgo(createdAt: string, now = Date.now()): string {
   const minutes = Math.floor((now - new Date(createdAt).getTime()) / 60000);
   if (minutes < 1) {

@@ -7,7 +7,8 @@ import {
   type Job,
   type WorkflowRun,
 } from '../github/githubApi';
-import { durationText, progressText, runProgress, runStatus, stepStatus, visibleJobs, workflowTitle } from '../github/runLabels';
+import { StatusLabel } from '../components/StatusLabel';
+import { durationText, progressText, runProgress, stepStatus, visibleJobs, workflowTitle } from '../github/runLabels';
 import { followLink } from '../routes';
 
 type Props = {
@@ -87,7 +88,7 @@ export function RunPage({ token, runId, onLogOut, onExpired }: Props) {
             <h2>Build overview</h2>
             <dl>
               <dt>Status</dt>
-              <dd>{runStatus(run)}</dd>
+              <dd><StatusLabel run={run} /></dd>
               <dt>Run</dt>
               <dd>#{run.run_number}</dd>
               <dt>Branch</dt>

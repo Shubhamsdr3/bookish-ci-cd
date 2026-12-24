@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BranchPicker } from '../components/BranchPicker';
+import { ChoicePicker } from '../components/ChoicePicker';
 import { ConfirmRelease } from '../components/ConfirmRelease';
-import { WorkflowCard } from '../components/WorkflowCard';
+import { StatusLabel } from '../components/StatusLabel';
 import { followLink, navigate, runPath } from '../routes';
 import {
   GitHubError,
@@ -10,10 +11,12 @@ import {
   listBranches,
   listRuns,
   startWorkflow,
+  type BuildEnvironment,
+  type BuildFlavor,
   type WorkflowFile,
   type WorkflowRun,
 } from '../github/githubApi';
-import { progressText, runStatus, startedAgo, workflowTitle } from '../github/runLabels';
+import { progressText, startedAgo, workflowTitle } from '../github/runLabels';
 
 type Props = {
   token: string;
@@ -32,9 +35,12 @@ export function DashboardPage({ token, onLogOut, onExpired }: Props) {
   const [canStart, setCanStart] = useState(false);
   const [branches, setBranches] = useState<string[]>([]);
   const [branch, setBranch] = useState('main');
+  const [workflow, setWorkflow] = useState<WorkflowFile>('qa.yml');
+  const [environment, setEnvironment] = useState<BuildEnvironment>('dev');
+  const [flavor, setFlavor] = useState<BuildFlavor>('release');
   const [runs, setRuns] = useState<WorkflowRun[]>([]);
   const [confirmingRelease, setConfirmingRelease] = useState(false);
-  const [starting, setStarting] = useState<WorkflowFile | null>(null);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
 
@@ -102,11 +108,24 @@ export function DashboardPage({ token, onLogOut, onExpired }: Props) {
     return () => window.clearInterval(timer);
   }, [hasActiveRun, refreshRuns, reportError]);
 
-  async function start(workflow: WorkflowFile) {
+  const playRelease = workflow === 'release.yml';
+
+  function chooseWorkflow(next: string) {
+    const selected = next === 'release.yml' ? 'release.yml' : 'qa.yml';
+    setWorkflow(selected);
+    if (selected === 'release.yml') {
+      setEnvironment('prod');
+      setFlavor('release');
+    }
+  }
+
+  async function start() {
     setError('');
-    setStarting(workflow);
+    setStarting(true);
     try {
-      const runId = await startWorkflow(token, workflow, branch);
+      const runId = playRelease
+        ? await startWorkflow(token, 'release.yml', branch)
+        : await startWorkflow(token, 'qa.yml', branch, { environment, flavor });
       await refreshRuns();
       if (runId !== null) {
         navigate(runPath(runId));
@@ -114,7 +133,7 @@ export function DashboardPage({ token, onLogOut, onExpired }: Props) {
     } catch (caught) {
       reportError(caught);
     } finally {
-      setStarting(null);
+      setStarting(false);
     }
   }
 
@@ -142,26 +161,50 @@ export function DashboardPage({ token, onLogOut, onExpired }: Props) {
 
       {login && (
         <>
-          <BranchPicker branches={branches} value={branch} onChange={setBranch} />
-
-          <div className="cards">
-            <WorkflowCard
-              title="QA build"
-              description="Builds the dev APK."
-              actionLabel="Build QA APK"
-              canStart={canStart}
-              busy={starting === 'qa.yml'}
-              onStart={() => start('qa.yml')}
+          <section className="build-form">
+            <h2>Start a build</h2>
+            <BranchPicker branches={branches} value={branch} onChange={setBranch} />
+            <ChoicePicker
+              label="Workflow"
+              value={workflow}
+              options={[
+                { value: 'qa.yml', label: 'QA build' },
+                { value: 'release.yml', label: 'Play internal draft' },
+              ]}
+              onChange={chooseWorkflow}
             />
-            <WorkflowCard
-              title="Play internal draft"
-              description="Uploads prod to Play."
-              actionLabel="Upload Play draft"
-              canStart={canStart}
-              busy={starting === 'release.yml'}
-              onStart={() => setConfirmingRelease(true)}
+            <ChoicePicker
+              label="Environment"
+              value={playRelease ? 'prod' : environment}
+              disabled={playRelease}
+              options={[
+                { value: 'dev', label: 'dev' },
+                { value: 'prod', label: 'prod' },
+              ]}
+              onChange={(value) => setEnvironment(value === 'prod' ? 'prod' : 'dev')}
             />
-          </div>
+            <ChoicePicker
+              label="Flavor"
+              value={playRelease ? 'release' : flavor}
+              disabled={playRelease}
+              options={[
+                { value: 'debug', label: 'debug' },
+                { value: 'release', label: 'release' },
+              ]}
+              onChange={(value) => setFlavor(value === 'debug' ? 'debug' : 'release')}
+            />
+            {playRelease && <p className="hint">Play internal draft always uses prod and release.</p>}
+            {canStart && (
+              <button
+                type="button"
+                className="button primary"
+                disabled={starting}
+                onClick={() => (playRelease ? setConfirmingRelease(true) : start())}
+              >
+                {starting ? 'Starting…' : 'Start build'}
+              </button>
+            )}
+          </section>
 
           <section className="runs">
             <h2>Recent runs</h2>
@@ -172,7 +215,7 @@ export function DashboardPage({ token, onLogOut, onExpired }: Props) {
                   <span>{workflowTitle(run)}</span>
                   <span>{run.head_branch}</span>
                   <span>
-                    {runStatus(run)}
+                    <StatusLabel run={run} />
                     {run.status !== 'completed' && progressText(run.jobs) && (
                       <span className="progress-text">{progressText(run.jobs)}</span>
                     )}
@@ -198,7 +241,7 @@ export function DashboardPage({ token, onLogOut, onExpired }: Props) {
           onCancel={() => setConfirmingRelease(false)}
           onConfirm={() => {
             setConfirmingRelease(false);
-            start('release.yml');
+            start();
           }}
         />
       )}

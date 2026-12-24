@@ -42,6 +42,24 @@ function mockGitHub(permission: string, extra?: Handler) {
     if (url.includes('/branches')) {
       return jsonResponse([{ name: 'feature' }, { name: 'main' }]);
     }
+    if (/\/actions\/runs\/\d+$/.test(url)) {
+      return jsonResponse({
+        id: 7,
+        name: 'QA',
+        path: '.github/workflows/qa.yml',
+        run_number: 1,
+        head_branch: 'main',
+        head_sha: 'abcdef123456',
+        status: 'queued',
+        conclusion: null,
+        html_url: 'https://github.com/Shubhamsdr3/bookish-app/actions/runs/7',
+        created_at: new Date().toISOString(),
+        actor: { login: 'shubham' },
+      });
+    }
+    if (url.includes('/actions/runs/') && url.includes('/jobs')) {
+      return jsonResponse({ jobs: [] });
+    }
     if (url.includes('/runs')) {
       return jsonResponse({ workflow_runs: [] });
     }
@@ -105,21 +123,38 @@ describe('App', () => {
     mockGitHub('read');
     render(<App />);
     expect(await screen.findByText('You need write access on bookish-app to start a build.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Build QA APK' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Upload Play draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start build' })).not.toBeInTheDocument();
   });
 
-  it('starts a QA build on the chosen branch', async () => {
+  it('starts a QA build with the chosen environment and flavor', async () => {
     saveToken('user-token');
     const fetchMock = mockGitHub('write');
     render(<App />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Build QA APK' }));
+    await user.selectOptions(await screen.findByLabelText('Environment'), 'prod');
+    await user.selectOptions(screen.getByLabelText('Flavor'), 'debug');
+    await user.click(screen.getByRole('button', { name: 'Start build' }));
     await waitFor(() => {
       const dispatch = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/workflows/qa.yml/dispatches'));
       expect(dispatch).toBeTruthy();
-      expect(JSON.parse(String(dispatch?.[1]?.body))).toEqual({ ref: 'main' });
+      expect(JSON.parse(String(dispatch?.[1]?.body))).toEqual({
+        ref: 'main',
+        inputs: { environment: 'prod', flavor: 'debug' },
+      });
     });
+  });
+
+  it('locks Play internal draft to prod and release', async () => {
+    saveToken('user-token');
+    mockGitHub('write');
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.selectOptions(await screen.findByLabelText('Workflow'), 'release.yml');
+    expect(screen.getByLabelText('Environment')).toHaveValue('prod');
+    expect(screen.getByLabelText('Environment')).toBeDisabled();
+    expect(screen.getByLabelText('Flavor')).toHaveValue('release');
+    expect(screen.getByLabelText('Flavor')).toBeDisabled();
   });
 
   it('asks before uploading a Play draft', async () => {
@@ -128,7 +163,8 @@ describe('App', () => {
     render(<App />);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Upload Play draft' }));
+    await user.selectOptions(await screen.findByLabelText('Workflow'), 'release.yml');
+    await user.click(screen.getByRole('button', { name: 'Start build' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('branch main');
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/workflows/release.yml/dispatches'))).toBe(false);
 

@@ -1,8 +1,13 @@
 const API = 'https://api.github.com';
 const REPO = '/repos/Shubhamsdr3/bookish-app';
-const APK_NAME = 'app-dev-release.apk';
-
 export type WorkflowFile = 'qa.yml' | 'release.yml';
+export type BuildEnvironment = 'dev' | 'prod';
+export type BuildFlavor = 'debug' | 'release';
+
+export type QaBuildChoice = {
+  environment: BuildEnvironment;
+  flavor: BuildFlavor;
+};
 
 export type WorkflowRun = {
   id: number;
@@ -209,13 +214,21 @@ async function withJobs(token: string, run: WorkflowRun): Promise<WorkflowRun> {
   }
 }
 
-export async function startWorkflow(token: string, workflow: WorkflowFile, branch: string): Promise<number | null> {
+export async function startWorkflow(
+  token: string,
+  workflow: WorkflowFile,
+  branch: string,
+  qa?: QaBuildChoice,
+): Promise<number | null> {
+  const payload = workflow === 'qa.yml' && qa
+    ? { ref: branch, inputs: { environment: qa.environment, flavor: qa.flavor } }
+    : { ref: branch };
   const body = await github<{ workflow_run_id: number } | undefined>(
     token,
     `${REPO}/actions/workflows/${workflow}/dispatches`,
     {
       method: 'POST',
-      body: JSON.stringify({ ref: branch }),
+      body: JSON.stringify(payload),
     },
   );
   return body?.workflow_run_id ?? null;
@@ -233,10 +246,10 @@ export async function findApkDownload(
 ): Promise<string | null> {
   const releases = await github<Release[]>(token, `${REPO}/releases?per_page=30`);
   const release = releases.find((item) =>
-    item.tag_name.startsWith('qa-dev-')
+    item.tag_name.startsWith('qa-')
     && item.tag_name.endsWith(`-${run.run_number}`)
     && item.target_commitish === run.head_sha,
   );
-  const apk = release?.assets.find((asset) => asset.name === APK_NAME);
+  const apk = release?.assets.find((asset) => asset.name.endsWith('.apk'));
   return apk?.browser_download_url ?? null;
 }

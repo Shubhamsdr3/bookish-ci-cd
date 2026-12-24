@@ -79,14 +79,27 @@ describe('startWorkflow', () => {
     }));
     vi.stubGlobal('fetch', fetchMock);
 
-    const runId = await startWorkflow('token', 'qa.yml', 'main');
+    const runId = await startWorkflow('token', 'qa.yml', 'main', { environment: 'prod', flavor: 'debug' });
 
     expect(runId).toBe(42);
     const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.github.com/repos/Shubhamsdr3/bookish-app/actions/workflows/qa.yml/dispatches');
     expect(options.method).toBe('POST');
-    expect(JSON.parse(String(options.body))).toEqual({ ref: 'main' });
+    expect(JSON.parse(String(options.body))).toEqual({
+      ref: 'main',
+      inputs: { environment: 'prod', flavor: 'debug' },
+    });
     expect((options.headers as Record<string, string>).Authorization).toBe('Bearer token');
+  });
+
+  it('starts the Play workflow without QA inputs', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ workflow_run_id: 8 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await startWorkflow('token', 'release.yml', 'main');
+
+    const [, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(options.body))).toEqual({ ref: 'main' });
   });
 });
 
@@ -177,19 +190,19 @@ describe('findApkDownload', () => {
   it('finds the APK from the matching QA release', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse([
       {
-        tag_name: 'qa-dev-4.0.2-15-5',
+        tag_name: 'qa-prod-debug-4.0.2-15-5',
         target_commitish: 'abc123',
-        assets: [{ name: 'app-dev-release.apk', browser_download_url: 'https://example.com/app-dev-release.apk' }],
+        assets: [{ name: 'app-prod-debug.apk', browser_download_url: 'https://example.com/app-prod-debug.apk' }],
       },
       {
-        tag_name: 'qa-dev-4.0.2-15-4',
+        tag_name: 'qa-dev-release-4.0.2-15-4',
         target_commitish: 'abc123',
         assets: [{ name: 'app-dev-release.apk', browser_download_url: 'https://example.com/old.apk' }],
       },
     ])));
 
     const url = await findApkDownload('token', { run_number: 5, head_sha: 'abc123' });
-    expect(url).toBe('https://example.com/app-dev-release.apk');
+    expect(url).toBe('https://example.com/app-prod-debug.apk');
   });
 
   it('returns nothing when the release is not published yet', async () => {

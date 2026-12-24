@@ -6,7 +6,7 @@ type Props = {
 
 export function BranchPicker({ branches, value, onChange }: Props) {
   return (
-    <label className="branch-picker">
+    <label className="field">
       Branch
       <select value={value} onChange={(event) => onChange(event.target.value)}>
         {branches.map((branch) => (
