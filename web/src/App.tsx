@@ -62,7 +62,15 @@ export function App() {
     return <main className="login-page">Loading…</main>;
   }
   if (!token) {
-    return <LoginPage loginFailed={loginFailed} />;
+    return (
+      <LoginPage
+        loginFailed={loginFailed}
+        onToken={(value) => {
+          saveToken(value);
+          setToken(value);
+        }}
+      />
+    );
   }
   if (runId !== null) {
     return <RunPage token={token} runId={runId} onLogOut={onLogOut} onExpired={onExpired} />;

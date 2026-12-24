@@ -67,6 +67,17 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('link', { name: 'Login with GitHub' })).toHaveAttribute('href', '/api/auth/login');
     expect(screen.getByText('Start a QA build or a Play draft.')).toBeInTheDocument();
+    expect(screen.getByLabelText('GitHub token')).toBeInTheDocument();
+  });
+
+  it('opens the dashboard after a pasted token', async () => {
+    mockGitHub('admin');
+    render(<App />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('GitHub token'), 'github_pat_example');
+    await user.click(screen.getByRole('button', { name: 'Continue with token' }));
+    expect(await screen.findByText('Signed in as shubham')).toBeInTheDocument();
+    expect(sessionStorage.getItem('bookish-builds-token')).toBe('github_pat_example');
   });
 
   it('keeps the token from login for this tab', async () => {

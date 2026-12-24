@@ -54,6 +54,20 @@ describe('canStartBuilds', () => {
     vi.stubGlobal('fetch', mockAccess({ actions: 'read' }));
     await expect(canStartBuilds('token')).resolves.toBe(false);
   });
+
+  it('allows a personal token when the account can write', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/user/installations')) {
+        return jsonResponse({ message: 'Resource not accessible by personal access token' }, 403);
+      }
+      if (url.endsWith('/graphql')) {
+        return jsonResponse({ data: { repository: { viewerPermission: 'ADMIN' } } });
+      }
+      return jsonResponse({ message: 'Not Found' }, 404);
+    }));
+    await expect(canStartBuilds('github_pat_example')).resolves.toBe(true);
+  });
 });
 
 describe('startWorkflow', () => {

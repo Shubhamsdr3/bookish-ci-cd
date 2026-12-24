@@ -99,6 +99,21 @@ type InstallationRepository = {
 
 export async function canStartBuilds(token: string): Promise<boolean> {
   try {
+    const appAllows = await appCanWriteActions(token);
+    if (appAllows === false) {
+      return false;
+    }
+    return hasWritePermission(token);
+  } catch (error) {
+    if (error instanceof GitHubError && (error.status === 403 || error.status === 404)) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+async function appCanWriteActions(token: string): Promise<boolean | null> {
+  try {
     const { installations } = await github<{ installations: Installation[] }>(token, '/user/installations?per_page=100');
     const installation = installations.find((item) => item.account?.login.toLowerCase() === 'shubhamsdr3');
     if (!installation || installation.permissions.actions !== 'write') {
@@ -109,31 +124,30 @@ export async function canStartBuilds(token: string): Promise<boolean> {
       token,
       `/user/installations/${installation.id}/repositories?per_page=100`,
     );
-    const hasRepo = repositories.some((repo) =>
+    return repositories.some((repo) =>
       repo.name.toLowerCase() === 'bookish-app' && repo.owner.login.toLowerCase() === 'shubhamsdr3',
     );
-    if (!hasRepo) {
-      return false;
-    }
-
-    const body = await github<{ data?: { repository?: { viewerPermission: string | null } | null } }>(
-      token,
-      '/graphql',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          query: 'query { repository(owner: "Shubhamsdr3", name: "bookish-app") { viewerPermission } }',
-        }),
-      },
-    );
-    const permission = body.data?.repository?.viewerPermission;
-    return permission === 'WRITE' || permission === 'MAINTAIN' || permission === 'ADMIN';
   } catch (error) {
     if (error instanceof GitHubError && (error.status === 403 || error.status === 404)) {
-      return false;
+      return null;
     }
     throw error;
   }
+}
+
+async function hasWritePermission(token: string): Promise<boolean> {
+  const body = await github<{ data?: { repository?: { viewerPermission: string | null } | null } }>(
+    token,
+    '/graphql',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        query: 'query { repository(owner: "Shubhamsdr3", name: "bookish-app") { viewerPermission } }',
+      }),
+    },
+  );
+  const permission = body.data?.repository?.viewerPermission;
+  return permission === 'WRITE' || permission === 'MAINTAIN' || permission === 'ADMIN';
 }
 
 export async function listBranches(token: string): Promise<string[]> {
